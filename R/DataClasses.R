@@ -426,7 +426,15 @@ setClass("XProcessHistory",
 #'     `mzmin` (minimum m/z), `mzmax` (maximum m/z), `length`
 #'     (number of scans), `intensity` (summed intensity). Each ROI should
 #'     be represented by a `list` of elements or a single row
-#'     `data.frame`.
+#'     `data.frame`. The indices are one-based and refer to the selected
+#'     scans in each run, after any filtering (for example, by MS level
+#'     or polarity). In each run, `scmin` must be at least 1, `scmax` must
+#'     be at least `scmin`, and `scmax` must not exceed the number of
+#'     selected scans. Out-of-range indices can cause a scan-range error.
+#'     A single `roiList` is applied to every run in a multi-file input. If
+#'     runs have different scan counts or sampling times, map each
+#'     retention-time interval to indices in that run and call
+#'     `findChromPeaks()` separately for each run.
 #'
 #' @param firstBaselineCheck `logical(1)`. If `TRUE` continuous
 #'     data within regions of interest is checked to be above the first baseline.

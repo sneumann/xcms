@@ -94,7 +94,15 @@ ROIs. Each ROI is expected to have the following elements specified:
 \code{mzmin} (minimum m/z), \code{mzmax} (maximum m/z), \code{length}
 (number of scans), \code{intensity} (summed intensity). Each ROI should
 be represented by a \code{list} of elements or a single row
-\code{data.frame}.}
+\code{data.frame}. The indices are one-based and refer to the selected
+scans in each run, after any filtering (for example, by MS level
+or polarity). In each run, \code{scmin} must be at least 1, \code{scmax} must
+be at least \code{scmin}, and \code{scmax} must not exceed the number of
+selected scans. Out-of-range indices can cause a scan-range error.
+A single \code{roiList} is applied to every run in a multi-file input. If
+runs have different scan counts or sampling times, map each
+retention-time interval to indices in that run and call
+\code{findChromPeaks()} separately for each run.}
 
 \item{firstBaselineCheck}{\code{logical(1)}. If \code{TRUE} continuous
 data within regions of interest is checked to be above the first baseline.
