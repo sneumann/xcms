@@ -2,6 +2,9 @@
 
 ## Changes in version 4.11.5
 
+- `CentWaveParam` `roiList` entries may give `rtmin` and `rtmax` instead of
+  `scmin` and `scmax`. Retention times are mapped to scan indices per file.
+  See issue #838.
 - `findChromPeaks()` with `verboseBetaColumns = TRUE` calculates the peak
   quality metrics considering also the retention times. Results will thus be
   identical to those calculated with `chromPeakSummary()`. See issue

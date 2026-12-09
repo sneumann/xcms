@@ -14,6 +14,90 @@
 ## Conclusion:
 ## o speed improvement can only come from internal methods called withihn.
 ##
+
+#' Empty chromatographic-peak matrix in the centWave column layout.
+#'
+#' @noRd
+.centWave_nopeaks <- function(basenames, verbosenames, betanames = NULL,
+                              verboseColumns = FALSE,
+                              verboseBetaColumns = FALSE) {
+    matrix_names <- basenames
+    if (isTRUE(verboseColumns))
+        matrix_names <- c(matrix_names, verbosenames)
+    if (isTRUE(verboseBetaColumns) && length(betanames))
+        matrix_names <- c(matrix_names, betanames)
+    nopeaks <- matrix(nrow = 0, ncol = length(matrix_names))
+    colnames(nopeaks) <- matrix_names
+    nopeaks
+}
+
+#' Map retention-time ROIs onto this file's scan indices.
+#'
+#' ROIs that already have finite \code{scmin} and \code{scmax} are returned
+#' unchanged. ROIs with \code{rtmin} and \code{rtmax} and no scan indices are
+#' converted with this file's \code{scantime} (1-based, contiguous). An ROI
+#' that does not overlap \code{scantime} is dropped.
+#'
+#' @noRd
+.roiList_rt_to_scans <- function(roiList, scantime) {
+    if (!length(roiList))
+        return(roiList)
+    if (!length(scantime))
+        stop("Cannot map ROI retention times: 'scantime' is empty.")
+    scantime <- as.numeric(scantime)
+    out <- vector("list", length(roiList))
+    keep <- logical(length(roiList))
+    n_drop <- 0L
+    .num1 <- function(z, nm) {
+        if (!nm %in% names(z))
+            return(NA_real_)
+        suppressWarnings(as.numeric(z[[nm]])[1])
+    }
+    for (i in seq_along(roiList)) {
+        z <- roiList[[i]]
+        if (is.data.frame(z)) {
+            if (nrow(z) != 1L)
+                stop("Each ROI data.frame in 'roiList' must have one row.")
+            z <- as.list(z[1, , drop = FALSE])
+            z <- lapply(z, function(v) if (length(v) == 1L) v[[1]] else v)
+        }
+        scmin <- .num1(z, "scmin")
+        scmax <- .num1(z, "scmax")
+        if (is.finite(scmin) && is.finite(scmax)) {
+            out[[i]] <- roiList[[i]]
+            keep[i] <- TRUE
+            next
+        }
+        rtmin <- .num1(z, "rtmin")
+        rtmax <- .num1(z, "rtmax")
+        if (!is.finite(rtmin) || !is.finite(rtmax))
+            stop("Each ROI must provide 'scmin'/'scmax' or 'rtmin'/'rtmax'.")
+        if (rtmin > rtmax)
+            stop("ROI 'rtmin' must be <= 'rtmax'.")
+        idx <- which(is.finite(scantime) &
+                         scantime >= rtmin & scantime <= rtmax)
+        if (!length(idx)) {
+            n_drop <- n_drop + 1L
+            next
+        }
+        scmin <- idx[1]
+        scmax <- idx[length(idx)]
+        z$scmin <- as.integer(scmin)
+        z$scmax <- as.integer(scmax)
+        if (!is.finite(.num1(z, "length")))
+            z$length <- as.integer(scmax - scmin + 1L)
+        if (!is.finite(.num1(z, "intensity")))
+            z$intensity <- 0
+        out[[i]] <- z
+        keep[i] <- TRUE
+    }
+    if (n_drop)
+        warning("centWave: dropped ", n_drop,
+                " ROI(s) outside the retention time range of this file.",
+                call. = FALSE)
+    out[keep]
+}
+
 #' @title Core API function for centWave peak detection
 #'
 #' @description This function performs peak density and wavelet based
@@ -368,7 +452,16 @@ do_findChromPeaks_centWave <- function(mz, int, scantime, valsPerSpect,
         }
     }
 
-    ## Second stage: process the ROIs
+    ## Second stage: process the ROIs.
+    ## Retention-time ROIs are resolved against this file's scantime.
+    roiList <- .roiList_rt_to_scans(roiList, scantime)
+    if (!length(roiList)) {
+        warning("No ROIs found! \n")
+        return(invisible(.centWave_nopeaks(
+            basenames, verbosenames, betanames,
+            verboseColumns = verboseColumns,
+            verboseBetaColumns = verboseBetaColumns)))
+    }
     peaklist <- list()
     Nscantime <- length(scantime)
     lf <- length(roiList)
@@ -930,7 +1023,15 @@ do_findChromPeaks_centWave <- function(mz, int, scantime, valsPerSpect,
         }
     }
 
-    ## Second stage: process the ROIs
+    ## Second stage: process the ROIs.
+    ## Retention-time ROIs are resolved against this file's scantime.
+    roiList <- .roiList_rt_to_scans(roiList, scantime)
+    if (!length(roiList)) {
+        warning("No ROIs found! \n")
+        return(invisible(.centWave_nopeaks(
+            basenames, verbosenames,
+            verboseColumns = verboseColumns)))
+    }
     peaklist <- list()
     Nscantime <- length(scantime)
     lf <- length(roiList)

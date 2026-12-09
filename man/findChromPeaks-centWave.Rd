@@ -89,12 +89,16 @@ columns should be returned.}
 \item{roiList}{An optional list of regions-of-interest (ROI) representing
 detected mass traces. If ROIs are submitted the first analysis step is
 omitted and chromatographic peak detection is performed on the submitted
-ROIs. Each ROI is expected to have the following elements specified:
-\code{scmin} (start scan index), \code{scmax} (end scan index),
-\code{mzmin} (minimum m/z), \code{mzmax} (maximum m/z), \code{length}
-(number of scans), \code{intensity} (summed intensity). Each ROI should
-be represented by a \code{list} of elements or a single row
-\code{data.frame}.}
+ROIs. Each ROI must provide \code{mzmin} and \code{mzmax}. The chromatogram
+window is given either by \code{scmin} and \code{scmax} (start and end scan
+index; together with \code{length} and \code{intensity}) or by \code{rtmin}
+and \code{rtmax} (retention time, in seconds). Scan indices may be omitted
+when \code{rtmin} and \code{rtmax} are set. Those retention times are mapped
+to scan indices inside each file from that file's retention times, so one
+\code{roiList} can be shared by files with different numbers of scans. When
+an ROI contains both scan indices and retention times, the scan indices
+are used. Each ROI should be represented by a \code{list} of elements or a
+single row \code{data.frame}.}
 
 \item{firstBaselineCheck}{\code{logical(1)}. If \code{TRUE} continuous
 data within regions of interest is checked to be above the first baseline.
