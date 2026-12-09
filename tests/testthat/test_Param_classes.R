@@ -75,6 +75,18 @@ test_that("CentWaveParam works", {
     p <- CentWaveParam(extendLengthMSW = TRUE, verboseBetaColumns=TRUE)
     expect_equal(p@extendLengthMSW, TRUE)
     expect_equal(p@verboseBetaColumns, TRUE)
+
+    ## Retention-time ROIs do not require scan indices (#838).
+    p <- CentWaveParam(roiList = list(
+        list(mzmin = 100, mzmax = 100.01, rtmin = 10, rtmax = 20)))
+    expect_true(validObject(p))
+    p <- CentWaveParam(roiList = list(
+        data.frame(mzmin = 100, mzmax = 100.01, rtmin = 10, rtmax = 20)))
+    expect_true(validObject(p))
+    expect_error(CentWaveParam(roiList = list(list(mzmin = 1, mzmax = 2))))
+    expect_true(validObject(CentWaveParam(roiList = list(list(
+        scmin = 1, scmax = 5, mzmin = 1, mzmax = 2,
+        length = 5, intensity = 0)))))
 })
 
 test_that("MatchedFilterParam works", {

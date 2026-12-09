@@ -421,12 +421,16 @@ setClass("XProcessHistory",
 #' @param roiList An optional list of regions-of-interest (ROI) representing
 #'     detected mass traces. If ROIs are submitted the first analysis step is
 #'     omitted and chromatographic peak detection is performed on the submitted
-#'     ROIs. Each ROI is expected to have the following elements specified:
-#'     `scmin` (start scan index), `scmax` (end scan index),
-#'     `mzmin` (minimum m/z), `mzmax` (maximum m/z), `length`
-#'     (number of scans), `intensity` (summed intensity). Each ROI should
-#'     be represented by a `list` of elements or a single row
-#'     `data.frame`.
+#'     ROIs. Each ROI must provide `mzmin` and `mzmax`. The chromatogram
+#'     window is given either by `scmin` and `scmax` (start and end scan
+#'     index; together with `length` and `intensity`) or by `rtmin` and
+#'     `rtmax` (retention time, in seconds). Scan indices may be omitted
+#'     when `rtmin` and `rtmax` are set. Those retention times are mapped to
+#'     scan indices inside each file from that file's retention times, so one
+#'     `roiList` can be shared by files with different numbers of scans. When
+#'     an ROI contains both scan indices and retention times, the scan indices
+#'     are used. Each ROI should be represented by a `list` of elements or a
+#'     single row `data.frame`.
 #'
 #' @param firstBaselineCheck `logical(1)`. If `TRUE` continuous
 #'     data within regions of interest is checked to be above the first baseline.
@@ -598,14 +602,12 @@ setClass("CentWaveParam",
                                       " numeric of length 1."))
              if (length(object@roiList) > 0) {
                  doHaveExpectedEls <- function(z) {
-                     need <- c("scmax", "scmin", "mzmin", "mzmax", "length",
-                               "intensity")
-                     if (is.null(nrow(z))) {
-                         OK <- all(need %in% names(z))
-                     } else {
-                         OK <- all(need %in% colnames(z))
-                     }
-                     return(OK)
+                     nms <- if (is.null(nrow(z))) names(z) else colnames(z)
+                     has_mz <- all(c("mzmin", "mzmax") %in% nms)
+                     has_scan <- all(c("scmin", "scmax", "length",
+                                       "intensity") %in% nms)
+                     has_rt <- all(c("rtmin", "rtmax") %in% nms)
+                     has_mz && (has_scan || has_rt)
                  }
                  OKs <- unlist(lapply(object@roiList, doHaveExpectedEls))
                  if (any(!OKs))

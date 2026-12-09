@@ -15,6 +15,35 @@ test_that("do_findPeaks_MSW works", {
     expect_true(nrow(feats2) > nrow(feats1))
 })
 
+test_that(".roiList_rt_to_scans maps retention time per file", {
+    scantime_a <- seq(0, 100, by = 1)
+    scantime_b <- seq(0, 100, by = 2)
+    roi <- list(list(mzmin = 100, mzmax = 100.1, rtmin = 10, rtmax = 20))
+    a <- .roiList_rt_to_scans(roi, scantime_a)
+    b <- .roiList_rt_to_scans(roi, scantime_b)
+    expect_equal(a[[1]]$scmin, which(scantime_a >= 10 & scantime_a <= 20)[1])
+    expect_equal(a[[1]]$scmax, tail(which(scantime_a >= 10 & scantime_a <= 20), 1))
+    expect_equal(b[[1]]$scmin, which(scantime_b >= 10 & scantime_b <= 20)[1])
+    expect_equal(b[[1]]$scmax, tail(which(scantime_b >= 10 & scantime_b <= 20), 1))
+    expect_true(a[[1]]$scmin != b[[1]]$scmin)
+    expect_equal(a[[1]]$length, a[[1]]$scmax - a[[1]]$scmin + 1L)
+    expect_equal(a[[1]]$intensity, 0)
+
+    scan <- list(list(scmin = 3, scmax = 8, mzmin = 1, mzmax = 2,
+                      length = 6, intensity = 1, rtmin = 40, rtmax = 80))
+    expect_identical(.roiList_rt_to_scans(scan, scantime_a), scan)
+
+    expect_warning(
+        dropped <- .roiList_rt_to_scans(
+            list(list(mzmin = 1, mzmax = 2, rtmin = 500, rtmax = 600)),
+            scantime_a))
+    expect_length(dropped, 0)
+    expect_error(.roiList_rt_to_scans(
+        list(list(mzmin = 1, mzmax = 2)), scantime_a))
+    expect_error(.roiList_rt_to_scans(
+        list(list(mzmin = 1, mzmax = 2, rtmin = 20, rtmax = 10)), scantime_a))
+})
+
 test_that("do_findChromPeaks_centWave works", {
     skip_on_os(os = "windows", arch = "i386")
 
